@@ -1,0 +1,20 @@
+{
+  "_comment": "harness/claude-settings.json 에서 복사됨. 편집할 땐 spec-guard, 끝낼 땐 on-finish 를 자동 실행한다.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/harness/spec-guard.sh\"" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/harness/on-finish.sh\"" }
+        ]
+      }
+    ]
+  }
+}

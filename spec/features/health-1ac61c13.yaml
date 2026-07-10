@@ -1,0 +1,43 @@
+id: F-1ac61c13
+slug: health
+title: 헬스체크 API — 도메인이 상태를 결정하는 헥사고날 경로
+tier: A
+owner: human            # 생성은 AI 초안, 이후 수정은 사람만
+status: active
+
+# 통합 스펙 — 아래 3개 스펙을 사람 지시로 병합 (REQ ID 는 그대로 유지):
+#   health-ping-cc5013dd.yaml       (REQ-201, REQ-202)
+#   health-ping-flow-d4a51443.yaml  (REQ-203)
+#   health-domain-d07145cf.yaml     (REQ-204)
+
+intent: >
+  로드밸런서/모니터링이 서비스 생존 여부를 확인할 수 있는 최소 엔드포인트.
+  처리는 헥사고날 인바운드 경로(Controller → UseCase 포트 → ApplicationService)를 따르고,
+  상태 결정 로직은 도메인 모델(Health)이 소유하여 이후 상태 판단 규칙이
+  늘어나도 도메인 안에서 진화하도록 구조를 고정한다.
+
+requirements:
+  - id: REQ-201
+    ears: "WHEN GET /health 요청이 오면, 시스템은 HTTP 200 과 status \"UP\" 을 반환한다."
+    acceptance:
+      - "GET /health 응답 상태코드가 200 이다"
+      - "응답 본문의 status 필드 값이 \"UP\" 이다"
+
+  - id: REQ-202
+    ears: "WHEN GET /health 응답을 반환할 때, 시스템은 Content-Type 을 application/json 으로 한다."
+    acceptance:
+      - "GET /health 응답의 Content-Type 이 application/json 이다"
+
+  - id: REQ-203
+    ears: "WHEN GET /health 요청이 처리될 때, 시스템은 Controller → HealthCheckUseCase(인바운드 포트) → HealthApplicationService 경로로 상태를 결정한다."
+    acceptance:
+      - "HealthController 는 HealthCheckUseCase 인터페이스에만 의존하며, UseCase 가 반환한 값이 그대로 응답 status 가 된다"
+      - "HealthApplicationService 가 HealthCheckUseCase 를 구현하고, 상태 결정은 Health 도메인에 위임한다"   # 병합 시 현행화 (원문: 상태 값 "UP" 은 이 서비스가 결정한다)
+
+  - id: REQ-204
+    ears: "WHEN 헬스체크가 수행될 때, 시스템은 도메인 모델(Health)이 상태를 결정하고, 웹 응답의 status 는 도메인 상태로부터 변환된다."
+    acceptance:
+      - "Health 도메인 모델이 상태 결정 로직을 소유한다 (Health.up() 이 UP 상태의 Health 를 생성)"
+      - "Health 도메인은 프레임워크 의존이 없는 순수 자바 불변 객체다"
+      - "HealthApplicationService 는 상태 결정을 Health 도메인에 위임하고 도메인 타입을 반환한다"
+      - "HealthController 는 도메인 Health 상태를 웹 응답(HealthResponse.status)으로 변환한다"

@@ -1,0 +1,150 @@
+plugins {
+    id 'java'
+    id 'jacoco'
+    id 'org.springframework.boot' version '4.1.0'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.markmoon8'
+version = '0.0.1-SNAPSHOT'
+
+
+java {
+    // Boot 4.1: Java 17 최소 ~ Java 26 호환. 기존 21 유지.
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+jacoco {
+    toolVersion = "0.8.11"
+}
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+
+jar {
+    enabled = false
+    manifest {
+        attributes 'Main-Class': 'com.markmoon8.harness.SpringBootHarnessApplication'
+    }
+}
+
+bootJar {
+    archiveVersion = ""
+}
+
+processResources {
+    filesMatching('**/application*.yml') {
+        expand(project.properties)
+    }
+}
+
+processTestResources {
+    filesMatching('**/application*.yml') {
+        expand(project.properties)
+    }
+}
+
+ext {
+    // 2025.1.2 (Oakwood): Boot 4.0.7 호환 + 4.1.0 호환 도입. Boot 4.1과 정렬됨.
+    set("springCloudVersion", "2025.1.2")
+}
+
+dependencies {
+    // 웹 (Jetty — 기본 Tomcat 제외)
+    implementation('org.springframework.boot:spring-boot-starter-web') {
+        exclude group: 'org.springframework.boot', module: 'spring-boot-starter-tomcat'
+    }
+    implementation 'org.springframework.boot:spring-boot-starter-jetty'
+
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
+
+    // persistence(JPA/QueryDSL)·Redis 는 실제 도입 시점에 추가한다 (CLAUDE.md '도입 시' 원칙).
+    // DataSource 미설정 상태로 starter 만 있으면 컨텍스트 기동이 실패하기 때문.
+    // [주의] QueryDSL 5.1.0 본가 + Hibernate 7(Boot 4) 조합은 호환 검증 필요.
+    //        런타임/컴파일 이슈 발생 시 openfeign 포크로 교체 검토:
+    //          io.github.openfeign.querydsl:querydsl-jpa:<ver>:jakarta
+    //          io.github.openfeign.querydsl:querydsl-apt:<ver>:jakarta (annotationProcessor)
+
+    // test — Boot 4 는 MockMvc 슬라이스가 별도 모듈(webmvc-test-autoconfigure)로 분리됨
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
+
+    // mapstruct
+    implementation 'org.mapstruct:mapstruct:1.5.5.Final'
+    annotationProcessor 'org.mapstruct:mapstruct-processor:1.5.5.Final'
+}
+
+dependencyManagement {
+    imports {
+        mavenBom "org.springframework.cloud:spring-cloud-dependencies:${springCloudVersion}"
+    }
+}
+
+
+build {
+}
+
+tasks.register('buildZip', Zip) {
+    archiveVersion = ""
+    from compileJava
+    from processResources
+    into('lib') {
+        from configurations.runtimeClasspath
+    }
+}
+
+test{
+    systemProperty 'spring.profiles.active', 'test'
+    useJUnitPlatform()
+    finalizedBy jacocoTestReport
+    maxHeapSize = "4G"
+}
+
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        html.outputLocation.set(layout.buildDirectory.dir("jacoco-report"))
+        xml.required.set(false)
+        csv.required.set(true)
+    }
+}
+
+
+// jacoco 커버리지 검증 설정
+jacocoTestCoverageVerification {
+    dependsOn test
+    violationRules {
+        rule {
+            enabled = true // 커버리지 적용 여부
+            element = 'CLASS' // 커버리지 적용 단위
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.80
+            }
+
+            limit {
+                counter = 'BRANCH'
+                value = 'COVEREDRATIO'
+                minimum = 0.80
+            }
+            excludes = [
+            ]
+        }
+    }
+}

@@ -1,0 +1,17 @@
+*.iml
+.idea/**
+build/**
+.gradle
+
+
+logs/
+bin/*
+.vscode/*
+target/
+
+claudedocs/
+
+# harness 판정 캐시/감사 로그 — 로컬 전용
+harness/.cache/
+
+.DS_Store

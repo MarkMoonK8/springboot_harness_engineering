@@ -1,0 +1,20 @@
+{
+  "_comment": "이 파일을 .claude/settings.json 으로 복사하면 켜집니다:  cp harness/claude-settings.json .claude/settings.json",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/harness/spec-guard.sh\"" }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/harness/on-finish.sh\"" }
+        ]
+      }
+    ]
+  }
+}
